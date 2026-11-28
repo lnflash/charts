@@ -105,6 +105,18 @@ galoy:
     minLevel:
     receiveWallets: []
     maxAmountMinor: "1000000" # US cents
+    pauseNew: false
+    ethereum:
+      enabled: false
+      rpcExistingSecret: "" # key: url
+    live:
+      enabled: false
+      environment: ""
+      scope: ""
+      ringExistingSecret: "" # key: keyring
+      apnsExistingSecret: "" # keys: teamId, keyId, key.p8. Worker only.
+      topic: ""
+      workerReplicas: 1
   api:
     nameOverride:
     replicas: 2

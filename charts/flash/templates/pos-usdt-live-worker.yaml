@@ -1,0 +1,110 @@
+{{- $live := .Values.galoy.posUsdtCheckout.live }}
+{{- if $live.enabled }}
+{{- $name := printf "%s-pos-usdt-live" .Release.Name }}
+{{- $ibex := .Values.galoy.config.ibex }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}-config
+type: Opaque
+stringData:
+  custom.yaml: |-
+    # The shared config validator also loads settings for unused clients.
+    admin_accounts: [{role: bankowner, phone: "unused"}]
+    exchangeRates: {USD: {JMD: {bid: 1, ask: 1}}}
+    cashout: {enabled: false, email: {to: "", from: "", subject: ""}, fee: 0, duration: 0, minimum: {amount: 0, currency: USD}, maximum: {amount: 0, currency: USD}, accountLevel: 0}
+    bridge:
+      enabled: false
+      apiKey: unused
+      baseUrl: "http://127.0.0.1:1"
+      developerFeePercent: 0
+      webhook: {port: 1, publicKeys: {kyc: "", deposit: "", transfer: "", external_account: ""}, timestampSkewMs: 0}
+    ibex:
+      mock: false
+      clientId: {{ required "Missing IBEX client ID for the USDT worker" $ibex.clientId | quote }}
+      clientSecret: {{ required "Missing IBEX client secret for the USDT worker" $ibex.clientSecret | quote }}
+      environment: {{ required "Missing IBEX environment" $ibex.environment | quote }}
+      webhook:
+        hub:
+          publicKey: {{ required "Missing signed IBEX transaction verifier" $ibex.webhook.hub.publicKey | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+spec:
+  replicas: {{ $live.workerReplicas }}
+  minReadySeconds: 10
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: worker
+        image: "{{ .Values.galoy.images.app.repository }}@{{ .Values.galoy.images.app.digest }}"
+        args: ["lib/servers/pos-usdt-live-worker.js", "-c", "/run/usdt-config/custom.yaml"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        env:
+{{- include "galoy.posUsdtCheckout.env" . | nindent 8 }}
+{{- include "galoy.posUsdtStatus.env" . | nindent 8 }}
+{{ include "galoy.mongodb.env" . | indent 8 }}
+{{ include "galoy.redis.env" . | indent 8 }}
+        - {name: POS_USDT_WORKER_STARTUP_FILE, value: "/tmp/usdt-live-ready"}
+        - {name: NETWORK, value: {{ .Values.galoy.network | quote }}}
+        - {name: HELMREVISION, value: {{ .Release.Revision | quote }}}
+        - {name: LOGLEVEL, value: "info"}
+        - {name: POS_USDT_LIVE_APNS_TOPIC, value: {{ required "Set USDT Live Activity topic" $live.topic | quote }}}
+        - {name: POS_USDT_LIVE_APNS_KEY_FILE, value: "/run/usdt-apns/key.p8"}
+        {{- range $name,$key := dict "POS_USDT_LIVE_APNS_TEAM_ID" "teamId" "POS_USDT_LIVE_APNS_KEY_ID" "keyId" }}
+        - name: {{ $name }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ required "Set the existing USDT APNs secret" $live.apnsExistingSecret | quote }}
+              key: {{ $key | quote }}
+        {{- end }}
+        {{- range $name := list "TWILIO_ACCOUNT_SID" "TWILIO_AUTH_TOKEN" "TWILIO_VERIFY_SERVICE_ID" "KRATOS_MASTER_USER_PASSWORD" "KRATOS_CALLBACK_API_KEY" "BRIA_API_KEY" }}
+        - {name: {{ $name }}, value: "unused"}
+        {{- end }}
+        {{- range $name := list "OATHKEEPER_DECISION_ENDPOINT" "KRATOS_PUBLIC_API" "KRATOS_ADMIN_API" }}
+        - {name: {{ $name }}, value: "http://127.0.0.1:1"}
+        {{- end }}
+        - {name: KRATOS_PG_CON, value: "postgresql://127.0.0.1:1/unused"}
+        - {name: BRIA_HOST, value: "127.0.0.1"}
+        - {name: BRIA_PORT, value: "1"}
+        startupProbe:
+          exec:
+            command: ["/nodejs/bin/node", "-e", "process.exit(require('fs').existsSync('/tmp/usdt-live-ready') ? 0 : 1)"]
+          periodSeconds: 3
+          failureThreshold: 30
+        resources:
+          requests: {cpu: 25m, memory: 160Mi}
+          limits: {cpu: 500m, memory: 600Mi}
+        volumeMounts:
+        - {name: apns, mountPath: /run/usdt-apns, readOnly: true}
+        - {name: config, mountPath: /run/usdt-config, readOnly: true}
+      volumes:
+      - name: apns
+        secret:
+          secretName: {{ $live.apnsExistingSecret | quote }}
+          defaultMode: 288 # 0440
+          items: [{key: key.p8, path: key.p8}]
+      - name: config
+        secret:
+          secretName: {{ $name }}-config
+          defaultMode: 288 # 0440
+{{- end }}

@@ -373,6 +373,10 @@ Return Galoy environment variables for Geetest
 {{- end }}
 - name: POS_USDT_CHECKOUT_ENABLED
   value: "true"
+{{- if .pauseNew }}
+- name: POS_USDT_PAUSE_NEW_CHECKOUTS
+  value: "true"
+{{- end }}
 {{- with .minLevel }}
 - name: POS_USDT_MIN_LEVEL
   value: {{ . | quote }}
@@ -392,3 +396,46 @@ Return Galoy environment variables for Geetest
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{/* Used only by the receipt API and the USDT worker. */}}
+{{- define "galoy.posUsdtStatus.env" -}}
+{{- $cfg := .Values.galoy.posUsdtCheckout }}
+{{- if and (or $cfg.ethereum.enabled $cfg.live.enabled) (not $cfg.enabled) }}
+{{- fail "USDT detection and Live Activities require checkout to be enabled" }}
+{{- end }}
+{{- if $cfg.ethereum.enabled }}
+- name: POS_USDT_ETH_DETECTION_ENABLED
+  value: "true"
+- name: POS_USDT_ETH_RPC_URL
+  valueFrom:
+    secretKeyRef:
+      name: {{ required "Set the USDT Ethereum RPC secret" $cfg.ethereum.rpcExistingSecret | quote }}
+      key: url
+{{- end }}
+{{- with $cfg.live }}
+{{- if .enabled }}
+{{- if not (has .environment (list "sandbox" "production")) }}{{ fail "Select a USDT APNs environment" }}{{ end }}
+{{- if ne $.Values.galoy.config.ibex.environment .environment }}
+{{- fail "USDT requires matching IBEX and APNs environments" }}
+{{- end }}
+{{- if eq .environment "production" }}
+{{- if or (ne .scope "https://api.flashapp.me/graphql") (ne .topic "com.flash.pos.push-type.liveactivity") }}
+{{- fail "Production USDT requires the Flash production scope and store APNs topic" }}
+{{- end }}
+{{- else if or (eq .scope "https://api.flashapp.me/graphql") (eq .topic "com.flash.pos.push-type.liveactivity") }}
+{{- fail "Sandbox USDT cannot use the Flash production scope or store APNs topic" }}
+{{- end }}
+- name: POS_USDT_LIVE_UPDATES_ENABLED
+  value: "true"
+- name: POS_USDT_LIVE_SCOPES
+  value: {{ required "Set the USDT API scope" .scope | quote }}
+- name: POS_USDT_LIVE_APNS_ENVIRONMENT
+  value: {{ .environment | quote }}
+- name: POS_USDT_LIVE_TOKEN_KEYS
+  valueFrom:
+    secretKeyRef:
+      name: {{ required "Set the USDT token encryption secret" .ringExistingSecret | quote }}
+      key: keyring
+{{- end }}
+{{- end }}
+{{- end -}}
