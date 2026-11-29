@@ -45,6 +45,8 @@ spec:
       labels:
         app: {{ $name }}
     spec:
+      # Namespace service links would override the numeric port defaults with tcp:// URLs.
+      enableServiceLinks: false
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
