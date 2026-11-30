@@ -413,6 +413,18 @@ Return Galoy environment variables for Geetest
       key: url
 {{- end }}
 {{- with $cfg.live }}
+{{- $mobile := .mobile | default dict }}
+{{- if and $mobile.enrollmentEnabled (not $mobile.enabled) }}
+{{- fail "Flash Mobile enrollment requires Flash Mobile worker delivery" }}
+{{- end }}
+{{- if $mobile.enabled }}
+{{- if not .enabled }}
+{{- fail "Flash Mobile USDT updates require the USDT Live Activity worker" }}
+{{- end }}
+{{- if or (empty $mobile.apnsExistingSecret) (eq $mobile.apnsExistingSecret .apnsExistingSecret) }}
+{{- fail "Set a separate Flash Mobile APNs secret for the USDT worker" }}
+{{- end }}
+{{- end }}
 {{- if .enabled }}
 {{- if not (has .environment (list "sandbox" "production")) }}{{ fail "Select a USDT APNs environment" }}{{ end }}
 {{- if ne $.Values.galoy.config.ibex.environment .environment }}

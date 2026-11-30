@@ -117,6 +117,10 @@ galoy:
       apnsExistingSecret: "" # keys: teamId, keyId, key.p8. Worker only.
       topic: ""
       workerReplicas: 1
+      mobile:
+        enabled: false # Let the worker deliver to Flash Mobile.
+        enrollmentEnabled: false # Open API enrollment after verifying the worker's signer.
+        apnsExistingSecret: "" # Dedicated Flash Mobile key: teamId, keyId, key.p8. Worker only.
   api:
     nameOverride:
     replicas: 2

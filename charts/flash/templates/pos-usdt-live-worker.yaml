@@ -1,4 +1,5 @@
 {{- $live := .Values.galoy.posUsdtCheckout.live }}
+{{- $mobile := $live.mobile | default dict }}
 {{- if $live.enabled }}
 {{- $name := printf "%s-pos-usdt-live" .Release.Name }}
 {{- $ibex := .Values.galoy.config.ibex }}
@@ -79,6 +80,17 @@ spec:
               name: {{ required "Set the existing USDT APNs secret" $live.apnsExistingSecret | quote }}
               key: {{ $key | quote }}
         {{- end }}
+        {{- if $mobile.enabled }}
+        - {name: FLASH_MOBILE_USDT_LIVE_ENABLED, value: "true"}
+        - {name: FLASH_MOBILE_USDT_LIVE_APNS_KEY_FILE, value: "/run/mobile-usdt-apns/key.p8"}
+        {{- range $name,$key := dict "FLASH_MOBILE_USDT_LIVE_APNS_TEAM_ID" "teamId" "FLASH_MOBILE_USDT_LIVE_APNS_KEY_ID" "keyId" }}
+        - name: {{ $name }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ $mobile.apnsExistingSecret | quote }}
+              key: {{ $key | quote }}
+        {{- end }}
+        {{- end }}
         {{- range $name := list "TWILIO_ACCOUNT_SID" "TWILIO_AUTH_TOKEN" "TWILIO_VERIFY_SERVICE_ID" "KRATOS_MASTER_USER_PASSWORD" "KRATOS_CALLBACK_API_KEY" "BRIA_API_KEY" }}
         - {name: {{ $name }}, value: "unused"}
         {{- end }}
@@ -98,6 +110,9 @@ spec:
           limits: {cpu: 500m, memory: 600Mi}
         volumeMounts:
         - {name: apns, mountPath: /run/usdt-apns, readOnly: true}
+        {{- if $mobile.enabled }}
+        - {name: mobile-apns, mountPath: /run/mobile-usdt-apns, readOnly: true}
+        {{- end }}
         - {name: config, mountPath: /run/usdt-config, readOnly: true}
       volumes:
       - name: apns
@@ -105,6 +120,13 @@ spec:
           secretName: {{ $live.apnsExistingSecret | quote }}
           defaultMode: 288 # 0440
           items: [{key: key.p8, path: key.p8}]
+      {{- if $mobile.enabled }}
+      - name: mobile-apns
+        secret:
+          secretName: {{ $mobile.apnsExistingSecret | quote }}
+          defaultMode: 288 # 0440
+          items: [{key: key.p8, path: key.p8}]
+      {{- end }}
       - name: config
         secret:
           secretName: {{ $name }}-config
