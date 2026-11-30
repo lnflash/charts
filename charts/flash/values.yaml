@@ -84,16 +84,16 @@ galoy:
       repository: lnflash/flash-app
       imagePullPolicy: Always
       # digests managed by flash-app pipeline in concourse
-      digest: sha256:f8ef30108f1729eb9348ac9c75c5cb6fac69f5447578540046ca882fe3bf2dd7
-      git_ref: "9266dc5"
+      digest: sha256:7c4ac45b1a96d5f6c87dacb53c999af7d4215588dde214550ae79afb8424e996
+      git_ref: "3f27bfb"
     websocket:
       repository: docker.io/lnflash/galoy-app-websocket
       # digests managed by flash-app pipeline in concourse
-      digest: "sha256:1a678040e22a2842ee49657e90938cd65f5c18cac98f8d686a51238c4157c0a3"
+      digest: "sha256:530ff0fbf239d4de6244d85b9f2973174a9ac7e017cb7f0c5f0d8fdcd42e0ec0"
     mongodbMigrate:
       repository: docker.io/lnflash/galoy-app-migrate
       # digests managed by flash-app pipeline in concourse
-      digest: "sha256:2edfbadffa4cd542aeb6fefa7a9a33f753647b9d786ee5149fed7069654666dc"
+      digest: "sha256:64a05dfdba5310ff9c66454a01f62beab4af0910faeee49a4389c5ae1172b2b0"
     mongoBackup:
       repository: us.gcr.io/galoy-org/mongo-backup
       # Currently using Galoy's images. To make changes, see /images & /ci in this repo
