@@ -72,6 +72,7 @@ spec:
           containerPort: {{ .Values.galoy.api.metricsPort | default 3001 }}
           protocol: TCP
 
+{{- include "galoy.usdtSend.policy" . | nindent 8 }}
         env:
 {{- include "galoy.posUsdtCheckout.env" . | nindent 8 }}
 {{- include "galoy.posUsdtStatus.env" . | nindent 8 }}

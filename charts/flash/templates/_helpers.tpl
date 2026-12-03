@@ -403,15 +403,7 @@ Return Galoy environment variables for Geetest
 {{- if and (or $cfg.ethereum.enabled $cfg.live.enabled) (not $cfg.enabled) }}
 {{- fail "USDT detection and Live Activities require checkout to be enabled" }}
 {{- end }}
-{{- if $cfg.ethereum.enabled }}
-- name: POS_USDT_ETH_DETECTION_ENABLED
-  value: "true"
-- name: POS_USDT_ETH_RPC_URL
-  valueFrom:
-    secretKeyRef:
-      name: {{ required "Set the USDT Ethereum RPC secret" $cfg.ethereum.rpcExistingSecret | quote }}
-      key: url
-{{- end }}
+{{- include "galoy.usdtEthereum.env" . | nindent 0 }}
 {{- with $cfg.live }}
 {{- $mobile := .mobile | default dict }}
 {{- if and $mobile.enrollmentEnabled (not $mobile.enabled) }}
@@ -451,3 +443,51 @@ Return Galoy environment variables for Geetest
 {{- end }}
 {{- end }}
 {{- end -}}
+
+
+{{/* Signed settlement workers need only the provider config used by this process. */}}
+{{- define "galoy.usdtWorker.config" -}}
+{{- $ibex := .Values.galoy.config.ibex -}}
+# The shared config validator also loads settings for unused clients.
+admin_accounts: [{role: bankowner, phone: "unused"}]
+exchangeRates: {USD: {JMD: {bid: 1, ask: 1}}}
+cashout: {enabled: false, email: {to: "", from: "", subject: ""}, fee: 0, duration: 0, minimum: {amount: 0, currency: USD}, maximum: {amount: 0, currency: USD}, accountLevel: 0}
+bridge:
+  enabled: false
+  apiKey: unused
+  baseUrl: "http://127.0.0.1:1"
+  developerFeePercent: 0
+  webhook: {port: 1, publicKeys: {kyc: "", deposit: "", transfer: "", external_account: ""}, timestampSkewMs: 0}
+ibex:
+  mock: false
+  clientId: {{ required "Missing IBEX client ID for the USDT worker" $ibex.clientId | quote }}
+  clientSecret: {{ required "Missing IBEX client secret for the USDT worker" $ibex.clientSecret | quote }}
+  environment: {{ required "Missing IBEX environment" $ibex.environment | quote }}
+  webhook:
+    hub:
+      publicKey: {{ required "Missing signed IBEX transaction verifier" $ibex.webhook.hub.publicKey | quote }}
+{{- end }}
+
+{{/* Share the established Ethereum observer without the receipt delivery credentials. */}}
+{{- define "galoy.usdtEthereum.env" -}}
+{{- $cfg := .Values.galoy.posUsdtCheckout }}
+{{- if $cfg.ethereum.enabled }}
+- name: POS_USDT_ETH_DETECTION_ENABLED
+  value: "true"
+- name: POS_USDT_ETH_RPC_URL
+  valueFrom:
+    secretKeyRef:
+      name: {{ required "Set the USDT Ethereum RPC secret" $cfg.ethereum.rpcExistingSecret | quote }}
+      key: url
+{{- end }}
+{{- end }}
+
+{{/* Secret keys are relative to USDT_SEND_. They cannot override unrelated app settings. */}}
+{{- define "galoy.usdtSend.policy" -}}
+{{- with .Values.galoy.usdtSend.policyExistingSecret }}
+envFrom:
+- prefix: USDT_SEND_
+  secretRef:
+    name: {{ . | quote }}
+{{- end }}
+{{- end }}
