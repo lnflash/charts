@@ -2,7 +2,6 @@
 {{- $mobile := $live.mobile | default dict }}
 {{- if $live.enabled }}
 {{- $name := printf "%s-pos-usdt-live" .Release.Name }}
-{{- $ibex := .Values.galoy.config.ibex }}
 apiVersion: v1
 kind: Secret
 metadata:
@@ -10,24 +9,7 @@ metadata:
 type: Opaque
 stringData:
   custom.yaml: |-
-    # The shared config validator also loads settings for unused clients.
-    admin_accounts: [{role: bankowner, phone: "unused"}]
-    exchangeRates: {USD: {JMD: {bid: 1, ask: 1}}}
-    cashout: {enabled: false, email: {to: "", from: "", subject: ""}, fee: 0, duration: 0, minimum: {amount: 0, currency: USD}, maximum: {amount: 0, currency: USD}, accountLevel: 0}
-    bridge:
-      enabled: false
-      apiKey: unused
-      baseUrl: "http://127.0.0.1:1"
-      developerFeePercent: 0
-      webhook: {port: 1, publicKeys: {kyc: "", deposit: "", transfer: "", external_account: ""}, timestampSkewMs: 0}
-    ibex:
-      mock: false
-      clientId: {{ required "Missing IBEX client ID for the USDT worker" $ibex.clientId | quote }}
-      clientSecret: {{ required "Missing IBEX client secret for the USDT worker" $ibex.clientSecret | quote }}
-      environment: {{ required "Missing IBEX environment" $ibex.environment | quote }}
-      webhook:
-        hub:
-          publicKey: {{ required "Missing signed IBEX transaction verifier" $ibex.webhook.hub.publicKey | quote }}
+{{ include "galoy.usdtWorker.config" . | indent 4 }}
 ---
 apiVersion: apps/v1
 kind: Deployment
