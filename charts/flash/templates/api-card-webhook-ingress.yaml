@@ -1,0 +1,47 @@
+{{- if .Values.galoy.api.ingress.enabled -}}
+# Card provider webhook (POST /webhooks/card on the api server). Like /healthz,
+# this path skips the oathkeeper auth subrequest the main api ingress applies:
+# oathkeeper has no rule for it, so nginx answered 500 before the request reached
+# the api. The handler authenticates each notice by its ECDSA signature (401
+# without a valid one) and answers 503 while the feature is off.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ template "galoy.api.fullname" . }}-card-webhook
+  labels:
+    app: {{ template "galoy.api.fullname" . }}
+    chart: "{{ .Chart.Name }}-{{ .Chart.Version }}"
+    release: "{{ .Release.Name }}"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.galoy.api.ingress.clusterIssuer }}
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "1s"
+    nginx.ingress.kubernetes.io/proxy-body-size: "64k"
+    nginx.ingress.kubernetes.io/limit-rpm: "60"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "40"
+    nginx.ingress.kubernetes.io/limit-connections: "80"
+    {{- with .Values.galoy.api.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: nginx
+  tls:
+    {{- range .Values.galoy.api.ingress.hosts }}
+    - hosts:
+      - {{ . }}
+      secretName: {{ printf "%s-tls" . }}
+    {{- end }}
+  rules:
+  {{- range .Values.galoy.api.ingress.hosts }}
+    - host: {{ . }}
+      http:
+        paths:
+        - pathType: Exact
+          path: /webhooks/card
+          backend:
+            service:
+              name: {{ template "galoy.api.fullname" $ }}
+              port:
+                number: {{ $.Values.galoy.api.port }}
+  {{- end -}}
+{{- end -}}
