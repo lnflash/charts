@@ -1,0 +1,24 @@
+# Dependabot configuration. Reference:
+# https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+#
+# Policy:
+#   - GitHub Actions get one grouped version-update pull request a week, and
+#     only for releases that are at least 7 days old (cooldown), so a freshly
+#     published, possibly compromised release is not picked up on day one.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
