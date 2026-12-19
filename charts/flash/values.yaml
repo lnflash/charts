@@ -3,6 +3,18 @@ nameOverride:
 ## Provide a name to substitute for the full names of resources
 fullnameOverride:
 galoy:
+  # Rollout strategy for the single-purpose Flash Deployments (trigger,
+  # websocket, exporter, the ibex / bridge / fygaro webhooks and the USDT
+  # workers), passed through verbatim. The api Deployment has its own knob,
+  # galoy.api.strategy.
+  #
+  # UNSET by default, which keeps the Kubernetes default (RollingUpdate
+  # 25%/25%). At one replica that means the new pod starts before the old one
+  # stops, so a deploy briefly needs twice the memory. A cluster with no
+  # headroom can set {type: Recreate} to stop the old pod first, trading a few
+  # seconds of downtime per deploy for a rollout that fits (test node stalls,
+  # 2026-12-19).
+  deploymentStrategy: {}
   network: mainnet
   router:
     port: 80
