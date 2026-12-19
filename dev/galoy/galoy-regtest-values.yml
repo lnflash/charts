@@ -1,5 +1,9 @@
 galoy:
   network: regtest
+  # Exercises the strategy passthrough in the dev smoketest, and suits a
+  # single-node dev cluster: stop the old pod before starting the new one.
+  deploymentStrategy:
+    type: Recreate
   api:
     replicas: 1
     ingress:

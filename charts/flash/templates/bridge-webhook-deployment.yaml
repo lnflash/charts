@@ -16,6 +16,10 @@ metadata:
     kube-monkey/mtbf: "8"
 spec:
   replicas: {{ .Values.galoy.bridge.webhook.replicas }}
+  {{- with .Values.galoy.deploymentStrategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   selector:
     matchLabels:
       app: {{ template "galoy.bridge.webhook.fullname" . }}

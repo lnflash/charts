@@ -18,6 +18,10 @@ metadata:
 spec:
 
   replicas: {{ .Values.galoy.trigger.replicas }}
+  {{- with .Values.galoy.deploymentStrategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 
   selector:
     matchLabels:

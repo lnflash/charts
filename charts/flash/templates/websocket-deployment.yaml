@@ -14,6 +14,10 @@ metadata:
     kube-monkey/mtbf: "8"
 spec:
   replicas: {{ .Values.galoy.websocket.replicas }}
+  {{- with .Values.galoy.deploymentStrategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   selector:
     matchLabels:
       app: {{ template "galoy.websocket.fullname" . }}

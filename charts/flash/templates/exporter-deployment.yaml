@@ -20,6 +20,10 @@ metadata:
 spec:
 
   replicas: {{ .Values.galoy.exporter.replicas }}
+  {{- with .Values.galoy.deploymentStrategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 
   selector:
     matchLabels:
