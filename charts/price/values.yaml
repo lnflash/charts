@@ -30,11 +30,16 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 realtime:
-  # Liveness tolerates ~2min of NOT_SERVING before restarting: the health
-  # endpoint goes NOT_SERVING on upstream feed staleness (see Ibex
-  # cacheSeconds below), and a restart cannot fix a feed gap. Readiness
-  # stays tight so stale-price pods are pulled from service immediately.
+  # The two probes ask different questions (lnflash/price realtime/README.md):
+  #   liveness  -> grpc health service "liveness": is the process up and
+  #                answering? A restart cannot bring an upstream price back,
+  #                and it throws away the last rate the service is holding.
+  #   readiness -> grpc health service "": is there a usable price?
+  # The image must be lnflash/price main at d5a9a91 (price#15) or later: an
+  # older one answers NOT_FOUND for "liveness" and would be restarted forever.
+  # Set `service: ""` to run an older image.
   livenessProbe:
+    service: "liveness"
     initialDelaySeconds: 45
     periodSeconds: 10
     timeoutSeconds: 5
@@ -76,11 +81,13 @@ realtime:
         provider: "ibex"
         cron: "*/15 * * * * *"
         config:
-          # Must be well above the refresh cron: Ibex is the ONLY USD source,
-          # and when the cache expires with no fresh price the health endpoint
-          # reports NOT_SERVING (USD gap -> readiness pulled -> api errors).
-          # 600s tolerates ~40 consecutive failed refreshes before going stale.
-          cacheSeconds: 600
+          # Ibex is the ONLY USD source. A fetched rate is reused for
+          # cacheSeconds; if the refresh after that fails, the same rate keeps
+          # being served for up to staleIfErrorSeconds more. The oldest USD
+          # rate the service can ever hand out is the sum: 10 minutes, the
+          # limit Dread set on 2026-12-19. Change the two together.
+          cacheSeconds: 120
+          staleIfErrorSeconds: 480
       - name: "free-currency-rates-usd"
         enabled: true
         quoteAlias: "*"
@@ -114,10 +121,12 @@ realtime:
         quote: ["EUR", "GBP"]
         provider: "ccxt"
         cron: "*/15 * * * * *"
+  # Built and pushed by lnflash/price's "Publish images" workflow on every
+  # merge to main; its job summary prints the digest to pin here.
   image:
-    repository: docker.io/lnflash/price
-    digest: "sha256:8f6422c3a762ee5badf7d5014652c00b19c3d357db4566a972c62d23130422e9"
-    git_ref: "edge"
+    repository: ghcr.io/lnflash/price/realtime
+    digest: "sha256:a765f613a9b416d17505b2133b2a6dbb33ab260a48f0a96ac2346e68e7369cb9"
+    git_ref: "aeb0bfc"
   service:
     type: ClusterIP
     prometheus: 9464
