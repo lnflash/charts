@@ -1,7 +1,7 @@
 image:
   repository: lnflash/flash-pay
-  digest: "sha256:34b4d5f9c19a4b8f33c7f43f7dd89e2b26b5d1540d5098fc87d3daa2db5b3c8f"
-  git_ref: "6fda5e5" # lnflash/flash commit (apps/pay). Not used by helm
+  digest: "sha256:48cf830d6eae0067ec63eac60f678e69efa9f83a716979abf9de0f5f1bdb003a"
+  git_ref: "58e130f" # lnflash/flash commit (apps/pay). Not used by helm
 ingress:
   enabled: false
 service:
