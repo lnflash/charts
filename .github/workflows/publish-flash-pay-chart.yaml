@@ -1,0 +1,61 @@
+name: Publish flash-pay chart
+
+# Packages charts/flash-pay and pushes it to oci://ghcr.io/lnflash when its
+# chart version changes on main. This is the `./package-releases.sh flash-pay`
+# step, which until now was run by hand.
+#
+# Publishing does not deploy. lnflash/deployments pins the chart version in
+# tf-modules/flash/main.tf (`helm_release.flash-pay`); bump that pin there.
+#
+# The image itself is built in lnflash/flash (.github/workflows/pay.yml). To
+# ship a new build, set image.digest and image.git_ref in
+# charts/flash-pay/values.yaml and raise `version` in Chart.yaml. The push is
+# idempotent, so an unchanged version would keep the old chart in the registry.
+
+on:
+  # A push made with the built-in Actions token does not start workflows, so a
+  # bot-merged bump needs this manual trigger.
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "charts/flash-pay/Chart.yaml"
+
+permissions: {}
+
+concurrency:
+  group: publish-flash-pay-chart
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish flash-pay chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install helm
+        uses: azure/setup-helm@v5
+        with:
+          version: v3.15.4
+
+      - name: Package and push chart to OCI (idempotent)
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          echo "${GHCR_TOKEN}" | helm registry login ghcr.io -u "${GHCR_USER}" --password-stdin
+          helm lint charts/flash-pay
+          helm package charts/flash-pay
+          # `already exists` is not an error: an unchanged version is a no-op.
+          helm push flash-pay-*.tgz oci://ghcr.io/lnflash 2>&1 | tee push.log || {
+            grep -qi "already exists" push.log && echo "version already published; skipping" || exit 1
+          }
+          rm -f flash-pay-*.tgz
