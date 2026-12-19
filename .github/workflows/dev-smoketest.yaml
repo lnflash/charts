@@ -19,10 +19,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # terraform is no longer preinstalled on ubuntu-24.04 runner images.
       # terraform_wrapper breaks Makefile-driven terraform (exit codes/stdout).
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false
       - name: Install k3d
