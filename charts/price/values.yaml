@@ -116,8 +116,8 @@ realtime:
         cron: "*/15 * * * * *"
   image:
     repository: docker.io/lnflash/price
-    digest: "sha256:8f6422c3a762ee5badf7d5014652c00b19c3d357db4566a972c62d23130422e9"
-    git_ref: "edge"
+    digest: "sha256:ed2a5587682f58c4cdbee0e8405bdda4b112f6dd72fa2c397cdcff4192ecf423"
+    git_ref: "aeb0bfc"
   service:
     type: ClusterIP
     prometheus: 9464
@@ -130,20 +130,20 @@ history:
   valuesOverride: {}
   image:
     repository: docker.io/lnflash/price-history
-    digest: "sha256:916de25989444b317a2704a80a90fcda1af9899feba970daa2db1cc63e8f7159"
+    digest: "sha256:bfc8780ea3a1909a9ff8729cbbe7032df38ff2bec18bcbe4379b8d0581bb4a6c"
   service:
     type: ClusterIP
     prometheus: 9464
     grpc: 50052
   migrateImage:
     repository: docker.io/lnflash/price-history-migrate
-    digest: sha256:7a290eb277752b5ab41c3311f3ed409bf344a294a1319e10c9dab58c4c77482e
+    digest: sha256:bf684707587855060dea95d4d6ef0d59b049ba54b74a7ace10e5d5c2d74bcf80
   cron:
     resources: {}
   migrationJob:
     resources: {}
 postgresql:
-  image: 
+  image:
     repository: bitnamilegacy/postgresql
     tag: "16.6.0-debian-12-r2"
   enabled: true
@@ -169,7 +169,6 @@ ibex:
       key: client-secret
     webhook:
       key: webhook-secret
-
 redis:
   auth:
     existingSecret: galoy-redis-pw
@@ -179,4 +178,4 @@ redis:
     masterSet: mymaster
   replica:
     # only reading from 1 replica
-    replicaCount: 1 
+    replicaCount: 1
