@@ -162,6 +162,9 @@ galoy:
       genesis:
       minLevel:
       receiveWallets: []
+    ## More sites whose pages may call the API from the browser, as full origins
+    ## (https://host, no path). Added to flashPay.hostname and https://getflash.io.
+    corsOrigins: []
     ## galoy.api.flashPay.hostname used for cors-allow-origin
     flashPay:
       hostname:
