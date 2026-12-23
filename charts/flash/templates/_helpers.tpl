@@ -94,6 +94,21 @@ Migration Job name
 {{- end -}}
 
 {{/*
+Init container that holds a pod back for position * galoy.startupStaggerSeconds,
+so the backend services don't all start in the same second. Every pod waits for
+the same migration Job, so without it they start together and need about twice
+their settled memory at once. Renders nothing at the default of 0.
+*/}}
+{{- define "galoy.startupStagger" -}}
+{{- $delay := mul .position (int .root.Values.galoy.startupStaggerSeconds) -}}
+{{- if gt $delay 0 -}}
+- name: startup-stagger
+  image: "groundnuty/k8s-wait-for:v1.5.1"
+  command: ["sleep", {{ $delay | quote }}]
+{{- end -}}
+{{- end -}}
+
+{{/*
 Pre-Migration Job name
 */}}
 {{- define "galoy.preMigration.jobname" -}}

@@ -2,7 +2,7 @@ apiVersion: v2 # https://helm.sh/docs/topics/charts/#the-apiversion-field
 name: flash
 description: A Helm chart for the Flash application backend
 type: application
-version: 3.2.162
+version: 3.2.163
 appVersion: 0.9.144
 dependencies:
   - name: redis

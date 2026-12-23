@@ -15,6 +15,12 @@ galoy:
   # seconds of downtime per deploy for a rollout that fits (test node stalls,
   # 2026-12-19).
   deploymentStrategy: {}
+  # Seconds between the starts of the backend services after a deploy: api
+  # first, then websocket, ibex-webhook, bridge-webhook, fygaro-webhook, trigger
+  # and exporter. 0 starts them together. For clusters with no spare memory
+  # (test froze on 2026-12-23 when all seven started at once). The last service
+  # starts 6 times this value late, so keep it well under the Helm timeout.
+  startupStaggerSeconds: 0
   network: mainnet
   router:
     port: 80

@@ -49,6 +49,7 @@ spec:
         args:
         - job-wr
         - {{ template "galoy.migration.jobname" . }}
+      {{- include "galoy.startupStagger" (dict "root" . "position" 0) | nindent 6 }}
 
       containers:
       - name: api
