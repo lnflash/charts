@@ -1101,9 +1101,11 @@ kratos:
         whoami:
           required_aal: highest_available
       log:
-        level: debug
+        # Never true outside a laptop: it writes the webhook key and other
+        # request headers, session tokens included, to the pod log.
+        leak_sensitive_values: false
+        level: info
         format: json
-        leak_sensitive_values: true
       ciphers:
         algorithm: xchacha20-poly1305
       hashers:
