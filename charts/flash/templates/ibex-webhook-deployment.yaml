@@ -37,6 +37,7 @@ spec:
         args:
         - job-wr
         - {{ template "galoy.migration.jobname" . }}
+      {{- include "galoy.startupStagger" (dict "root" . "position" 2) | nindent 6 }}
       containers:
       - name: ibex-webhook
         image: "{{ .Values.galoy.images.app.repository }}@{{ .Values.galoy.images.app.digest }}"

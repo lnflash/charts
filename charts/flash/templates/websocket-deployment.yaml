@@ -36,6 +36,7 @@ spec:
         args:
         - job-wr
         - {{ template "galoy.migration.jobname" . }}
+      {{- include "galoy.startupStagger" (dict "root" . "position" 1) | nindent 6 }}
       containers:
       - name: websocket
         image: "{{ .Values.galoy.images.websocket.repository }}@{{ .Values.galoy.images.websocket.digest }}"
