@@ -2,8 +2,8 @@ name: Publish groups-relay
 
 # Hands one build of the group chat server on to the registry: the image and
 # the chart named in images/groups-relay/release.env. Nothing is built here.
-# Both files come from a release of this repository and must match the hashes in
-# that file, which only a reviewed pull request changes.
+# Both files come from the commit of this repository that release.env names, and
+# must match the hashes in it. Only a reviewed pull request changes that file.
 #
 # The built-in GITHUB_TOKEN is the only credential. Publishing installs nothing.
 
@@ -40,13 +40,13 @@ jobs:
           grep -E '^[A-Z0-9_]+=[A-Za-z0-9.:_-]+$' images/groups-relay/release.env | tee -a "$GITHUB_ENV"
 
       - name: Fetch both files and compare them with release.env
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/files" && cd "$RUNNER_TEMP/files"
-          gh release download "groups-relay-${VERSION}" --repo "$GITHUB_REPOSITORY" \
-            --pattern "groups-relay-image-${VERSION}.oci.tar" --pattern "groups-relay-${VERSION}.tgz"
+          for name in "groups-relay-image-${VERSION}.oci.tar" "groups-relay-${VERSION}.tgz"; do
+            curl -fsSL --retry 3 -o "$name" \
+              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${FILES_COMMIT}/images/groups-relay/files/${name}"
+          done
           sha256sum --check --strict <<SUMS
           ${IMAGE_FILE_SHA256}  groups-relay-image-${VERSION}.oci.tar
           ${CHART_FILE_SHA256}  groups-relay-${VERSION}.tgz
