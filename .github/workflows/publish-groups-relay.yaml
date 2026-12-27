@@ -1,0 +1,93 @@
+name: Publish groups-relay
+
+# Hands one build of the group chat server on to the registry: the image and
+# the chart named in images/groups-relay/release.env. Nothing is built here.
+# Both files come from a release of this repository and must match the hashes in
+# that file, which only a reviewed pull request changes.
+#
+# The built-in GITHUB_TOKEN is the only credential. Publishing installs nothing.
+
+on:
+  push:
+    branches: [main]
+    paths: ["images/groups-relay/release.env"]
+
+concurrency:
+  group: publish-groups-relay
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/groups-relay/server
+      CHARTS: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read release.env
+        run: |
+          set -euo pipefail
+          grep -E '^[A-Z0-9_]+=[A-Za-z0-9.:_-]+$' images/groups-relay/release.env | tee -a "$GITHUB_ENV"
+
+      - name: Fetch both files and compare them with release.env
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/files" && cd "$RUNNER_TEMP/files"
+          gh release download "groups-relay-${VERSION}" --repo "$GITHUB_REPOSITORY" \
+            --pattern "groups-relay-image-${VERSION}.oci.tar" --pattern "groups-relay-${VERSION}.tgz"
+          sha256sum --check --strict <<SUMS
+          ${IMAGE_FILE_SHA256}  groups-relay-image-${VERSION}.oci.tar
+          ${CHART_FILE_SHA256}  groups-relay-${VERSION}.tgz
+          SUMS
+
+      - name: Push the image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file="oci-archive:$RUNNER_TEMP/files/groups-relay-image-${VERSION}.oci.tar"
+          test "$(skopeo inspect --format '{{.Digest}}' "$file")" = "$IMAGE_DIGEST"
+          printf '%s' "$TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if there="$(skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}:${VERSION}" 2>/dev/null)"; then
+            test "$there" = "$IMAGE_DIGEST" || { echo "::error::${VERSION} is published with another digest: ${there}"; exit 1; }
+            echo "already published"
+          else
+            skopeo copy --preserve-digests "$file" "docker://${IMAGE}:${VERSION}"
+          fi
+
+      - name: Push the chart
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if helm pull "oci://${CHARTS}/groups-relay" --version "$VERSION" --destination "$RUNNER_TEMP" 2>/dev/null; then
+            cmp "$RUNNER_TEMP/groups-relay-${VERSION}.tgz" "$RUNNER_TEMP/files/groups-relay-${VERSION}.tgz" \
+              || { echo "::error::chart ${VERSION} is published with other contents"; exit 1; }
+            echo "already published"
+          else
+            helm push "$RUNNER_TEMP/files/groups-relay-${VERSION}.tgz" "oci://${CHARTS}"
+          fi
+
+      - name: Read both back without a login
+        run: |
+          set -euo pipefail
+          skopeo logout ghcr.io
+          helm registry logout ghcr.io
+          test "$(skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}@${IMAGE_DIGEST}")" = "$IMAGE_DIGEST"
+          rm -f "$RUNNER_TEMP/groups-relay-${VERSION}.tgz"
+          helm pull "oci://${CHARTS}/groups-relay" --version "$VERSION" --destination "$RUNNER_TEMP"
+          cmp "$RUNNER_TEMP/groups-relay-${VERSION}.tgz" "$RUNNER_TEMP/files/groups-relay-${VERSION}.tgz"
+          echo "\`${IMAGE}@${IMAGE_DIGEST}\` and chart ${VERSION} can be fetched by anyone." >> "$GITHUB_STEP_SUMMARY"

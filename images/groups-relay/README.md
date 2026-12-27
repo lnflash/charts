@@ -1,0 +1,30 @@
+# groups-relay
+
+The group chat server (a Nostr relay with one NIP-29 group) and its Helm chart.
+Both are built and tested in the server's own repository. This directory only
+says which build is published, and the workflow
+`.github/workflows/publish-groups-relay.yaml` hands exactly that build on.
+
+| What | Where |
+| --- | --- |
+| Image | `ghcr.io/lnflash/groups-relay/server`, always named by digest |
+| Chart | `oci://ghcr.io/lnflash/groups-relay` |
+
+## Publishing a version
+
+1. Build and test in the server's repository. That gives two files: the image
+   as an OCI archive and the packaged chart.
+2. Make a release here with the tag `groups-relay-<version>` and attach
+   `groups-relay-image-<version>.oci.tar` and `groups-relay-<version>.tgz`.
+3. Change `release.env` in a reviewed pull request: the version, the digest of
+   the image and the SHA-256 of both files.
+
+When that is merged the workflow downloads the two files, compares them with
+`release.env` and pushes them. A file that differs is not published, and neither
+is an image whose digest is not the one written down. A version that is already
+published is never replaced.
+
+Publishing installs nothing. An environment names the chart version and the
+image digest it runs.
+
+`THIRD-PARTY-NOTICES.txt` has the licences of the libraries inside the server.
