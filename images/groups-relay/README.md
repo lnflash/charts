@@ -16,7 +16,7 @@ says which build is published, and the workflow
    as an OCI archive and the packaged chart.
 2. On the branch of a pull request, commit both files to
    `images/groups-relay/files`: `groups-relay-image-<version>.oci.tar` and
-   `groups-relay-<version>.tgz`.
+   `groups-relay-<version>.tgz` (`git add -f`, because `*.tgz` is ignored here).
 3. In the next commit remove them again and change `release.env`: the version,
    the commit of step 2, the digest of the image and the SHA-256 of both files.
 4. Review and squash. The files stay out of the history of `main`; the pull
